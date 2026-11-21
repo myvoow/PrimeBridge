@@ -70,7 +70,7 @@ if edid:
         w, h = map(int, want.split('x'))
         check(f'it is the panel\'s {want}, at the rate picked for {os.environ.get("PANELHZ", 60)} Hz',
               (hact, vact) == (w, h) and abs(hz - g.pick_hz(w, h, float(os.environ.get('PANELHZ', 60)))) < 0.1)
-queries = [m.start() for m in re.finditer(r'getDynamicDisplayInfo\(', fb)]
+queries = [m.start() for m in re.finditer(r'getDynamicDisplayInfo\((?:me->)?fDev|nvrmDynamicDisplayInfo\((?:me->)?fKms', fb)]
 check('every dynamic-display query is preceded by nvrmForce on the same line',
       len(queries) == 3 and all('nvrmForce(dd);' in fb[fb.rindex('\n', 0, q) - 200:q] for q in queries))
 check('the force pass needs the boot-arg', 'PE_parse_boot_argn("nvfbforce", &force' in fb and 'pass < (force ? 2 : 1)' in fb)
@@ -80,10 +80,16 @@ check('a force that no connector took is dropped, after its reason is kept',
 pub = 'p->setProperty("nvfbforce-display", (unsigned long long)gForcedDpy, 32); p->setProperty("nvfbforce", why);'
 check('NVRM publishes the forced display (0 = none) and why, after the drop',
       pub in fb and fb.index('if (!gNDpy) gForcedDpy = 0;') < fb.index(pub))
-scan = section(fb, 'isEqualTo(NVRM_VRAM_FN_SCANOUT)', 'return kIOReturnSuccess;')
+scan = section(fb, 'r->handle = fMem;', 'return kIOReturnSuccess;')
 check('nvScanoutInfo reports the scanout allocation (fMemBytes) in mappedTotal', 'r->mappedTotal = fMemBytes;' in scan)
 check('nvScanoutInfo flags a redirected scanout with the physical address of its target',
-      'if (fRedirPhys) { r->flags |= NVRM_SCANOUT_FLAG_SYSPHYS; r->size = fRedirPhys; }' in scan)
+      re.search(r'if \(fRedirPhys\) \{ r->flags \|?= NVRM_SCANOUT_FLAG_SYSPHYS; r->size = fRedirPhys; \}', scan))
+check('a redirected scanout is never reported as 30-bit: the iGPU framebuffer is 8-bit',
+      'NVRM_VRAM_SCANOUT_30BIT' not in scan or 'r->flags = NVRM_SCANOUT_FLAG_SYSPHYS;' in scan)
+abi = (root / 'kexts/NVRMFB/nvrm_vram_abi.h').read_text()
+check('the redirect flag is its own bit',
+      len(set(int(v, 16) for v in re.findall(r'#define NVRM_(?:SCANOUT_FLAG_SYSPHYS|VRAM_SCANOUT_30BIT) (0x[0-9a-f]+|\d+)u', abi))) ==
+      len(re.findall(r'#define NVRM_(?:SCANOUT_FLAG_SYSPHYS|VRAM_SCANOUT_30BIT) ', abi)))
 red = section(fb, 'isEqualTo(NVRM_VRAM_FN_REDIRECT)', 'return kIOReturnSuccess;')
 check("nvScanoutRedirect keeps NVRMFB's own buffer and puts it back for a NULL target",
       all(t in red for t in ('if (!fKvaOwn) fKvaOwn = fKva;', 'fKva = param1 ? param1 : fKvaOwn;', 'if (!param1) fKvaOwn = nullptr;')))

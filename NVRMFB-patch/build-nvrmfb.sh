@@ -14,7 +14,10 @@ W=$(cd "$W" && pwd)
 [ "$(git -C "$W" describe --tags --exact-match 2>/dev/null)" = "v$V" ] || { echo "$W is not a NullMoth v$V checkout: remove it or set WORK="; exit 1; }
 git -C "$W" checkout -q -- kexts
 # before any download or build: an unsupported NullMoth stops here with a clear message, not a compiler error
-git -C "$W" apply --check "$P/nvfbforce.patch" 2>/dev/null || { echo "NullMoth $V is not supported yet (PrimeBridge supports 2.6.3 to 2.8.1), nothing was changed. Stay on 2.8.1, or try NullMoth's own hybrid mode (boot-arg nmhybrid=1)."; exit 1; }
+for PATCH in "$P"/nvfbforce*.patch ""; do
+    [ -n "$PATCH" ] || { echo "NullMoth $V is not supported yet (PrimeBridge supports 2.6.3 to 3.0), nothing was changed. Stay on a supported version, or try NullMoth's own hybrid mode (boot-arg nmhybrid=1)."; exit 1; }
+    git -C "$W" apply --check "$PATCH" 2>/dev/null && break
+done
 NEED=${OGKM_TAG:-$(sed -n 's|^#define NV_XNU_FW_DIR "/Library/NullMoth/nvfw/nvidia/\([0-9.]*\)/"|\1|p' "$W/kexts/NVRM/os-xnu2.cpp")}
 [ -n "$NEED" ] || { echo "cannot find which NVIDIA release NullMoth $V is built on (set OGKM_TAG)"; exit 1; }
 OGKM=${OGKM:-$HOME/Library/Caches/PrimeBridge/ogkm-$NEED}
@@ -59,7 +62,7 @@ build() {
     rm "$1/nvrm-fb.o"
     cp "$W/kexts/NVRMFB/fb/Info.plist" "$K/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $V" -c "Set :CFBundleShortVersionString $V" "$K/Contents/Info.plist"
-    sed 's/^RMDEFS=().*/RMDEFS=(-DNVCPU_X86_64 -DNV_MACOSX)/' "$W/build/accel_build.sh" > "$1/accel_build.sh"
+    sed -e 's/^RMDEFS=().*/RMDEFS=(-DNVCPU_X86_64 -DNV_MACOSX)/' -e '/warn_ceiling.sh/d' "$W/build/accel_build.sh" > "$1/accel_build.sh"
     /usr/bin/env -u NM_TAHOE OGKM="$OGKM" $TAHOE bash "$1/accel_build.sh" "$W/kexts/NVRM" "$1/accel" >/dev/null || { grep error "$1/accel/accel.err" | head; exit 1; }
     mv "$1/accel/NVAccel.kext" "$1/NVAccel.kext"; rm -rf "$1/accel" "$1/accel_build.sh"
     /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $V" -c "Set :CFBundleShortVersionString $V" "$1/NVAccel.kext/Contents/Info.plist"
@@ -75,7 +78,7 @@ if [ -n "$STOCK$STOCKA" ]; then
     same NVRMFB "$STOCK"
     same NVAccel "$STOCKA"
 fi
-git -C "$W" apply "$P/nvfbforce.patch" || { echo "the PrimeBridge patch does not apply to NullMoth $V: this version is not supported yet"; exit 1; }
+git -C "$W" apply "$PATCH" || { echo "the PrimeBridge patch does not apply to NullMoth $V: this version is not supported yet"; exit 1; }
 [ -z "$EXTRA_PATCH" ] || git -C "$W" apply "$EXTRA_PATCH" || { echo "EXTRA_PATCH $EXTRA_PATCH does not apply to NullMoth $V"; exit 1; }
 python3 -I "$P/gen_edid.py" "$PANEL" "$PANELHZ" > "$W/kexts/NVRMFB/fb/nvfbforce_edid.inc"
 PANEL=$PANEL PANELHZ=$PANELHZ python3 -I "$P/test_nvfbforce.py" "$W"
