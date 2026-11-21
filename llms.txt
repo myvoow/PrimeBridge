@@ -2,7 +2,7 @@
 
 PrimeBridge lets a hackintosh laptop without a MUX switch show the desktop on its internal screen while macOS renders on the NVIDIA GPU (NullMoth driver, Metal). The internal panel is wired only to the AMD iGPU, which has no macOS driver. PrimeBridge reuses the framebuffer the firmware (GOP) left on the iGPU and makes NullMoth's frames land in it.
 
-PrimeBridge supports the 19 AMD iGPU PCI IDs of `docs/compatibility.md`. Two laptops have run it, both with iGPU ID `0x1681`. The first is an Acer Nitro V 15 ANV15-41 (Ryzen 5 7535HS, RTX 4050 Laptop, 1920x1080 144 Hz panel), macOS 26.7.2, NullMoth 2.6.3 and 2.8.1, PrimeBridge 0.7.0 and 0.7.1 installed by `install.sh`: direct mode with the GPU copy engine, 72 Hz forced mode. The second has a Ryzen 7 6800H and an RTX 3050, and works correctly on PrimeBridge 0.7.1. The patch builds for every NullMoth tag from 2.6.3 to 2.8.1, for macOS 15 and 26, and 2.7.x has not run on a laptop. NullMoth 2.9 is not supported yet. The other iGPU IDs have not run on a laptop either. Keep an HDMI monitor at hand for your first boots.
+PrimeBridge supports the 19 AMD iGPU PCI IDs of `docs/compatibility.md`. Two laptops have run it, both with iGPU ID `0x1681`. The first is an Acer Nitro V 15 ANV15-41 (Ryzen 5 7535HS, RTX 4050 Laptop, 1920x1080 144 Hz panel), macOS 26.7.2, NullMoth 2.6.3 and 2.8.1, PrimeBridge 0.7.0 and 0.7.1 installed by `install.sh`: direct mode with the GPU copy engine, 72 Hz forced mode. The second has a Ryzen 7 6800H and an RTX 3050, and works correctly on PrimeBridge 0.7.1. The patch builds for every NullMoth tag from 2.6.3 to 3.0, for macOS 15 and 26, and 2.7.x, 2.9 and 3.0 have not run on a laptop. The other iGPU IDs have not run on a laptop either. Keep an HDMI monitor at hand for your first boots.
 
 ## What is in this repository
 
@@ -11,12 +11,13 @@ PrimeBridge supports the 19 AMD iGPU PCI IDs of `docs/compatibility.md`. Two lap
 | `install.sh`, `doctor.sh`, `uninstall.sh` | Install, check and remove PrimeBridge. All three run `primebridge.py`. |
 | `primebridge.py` | Detection (macOS, Command Line Tools, NullMoth, GPUs, panel, OpenCore EFI), OpenCore `config.plist` editing, install state in `/Library/PrimeBridge`, login notification after a NullMoth update. |
 | `PrimeBridge-source/` | PrimeBridge sources and `build.sh`. |
-| `NVRMFB-patch/nvfbforce.patch` | The source change to NullMoth's NVRMFB (`nvrm-fb.cpp`, `nvrm_vram_abi.h`) and NVAccel (`nvrm-accel.cpp`, `nvrm_vram_abi.h`). Applies to every tag from v2.6.3 to v2.8.1, not to v2.9. |
+| `NVRMFB-patch/nvfbforce.patch` | The source change to NullMoth's NVRMFB (`nvrm-fb.cpp`, `nvrm_vram_abi.h`) and NVAccel (`nvrm-accel.cpp`, `nvrm_vram_abi.h`). Applies to every tag from v2.6.3 to v2.8.1. |
+| `NVRMFB-patch/nvfbforce-2.9.patch` | The same change for v2.9 and v3.0, whose sources moved. |
 | `NVRMFB-patch/build-nvrmfb.sh` | Builds NVRMFB and NVAccel with the patch for one NullMoth version and macOS version. |
 | `NVRMFB-patch/gen_edid.py` | The forced EDID for the panel's resolution (CVT reduced blanking v2, CTA-861 HDMI block above 165 MHz). |
 | `NVRMFB-patch/test_nvfbforce.py` | Static checks of the patched source and of the generated EDID, on the panel and on a set from 1366x768 to 4K. |
 | `test_primebridge.py` | Checks of the installer's edits to `nvrm610.conf`. |
-| `.github/workflows/build.yml` | CI: tests and builds on NullMoth 2.6.3, 2.7.2 and 2.8.1 for macOS 15 and 26 at every push, and the newest NullMoth release every Monday. |
+| `.github/workflows/build.yml` | CI: tests and builds on NullMoth 2.6.3, 2.7.2, 2.8.1, 2.9 and 3.0 for macOS 15 and 26 at every push, and the newest NullMoth release every Monday. |
 | `install-nvrmfb.sh` | Installs NVRMFB and NVAccel if the installed NullMoth is the same version, keeps the originals, rebuilds the auxiliary kernel collection. |
 | `NVRMFB-patch/NullMoth-LICENSE`, `NullMoth-NOTICE` | NullMoth's license (PolyForm Noncommercial). The patched kexts are under it: noncommercial use only. |
 | `docs/` | The user documentation: install guide, troubleshooting, FAQ, compatibility, internals, development. |
@@ -61,7 +62,7 @@ AMD Vanilla's README says the patch does not improve performance and that some s
 ## Requirements
 
 - A laptop whose internal panel is wired only to an AMD iGPU that macOS has no driver for: Radeon 680M / 660M (`1002:1681`, the only one tested), 780M / 760M / 740M (`15bf`, `15c8`, `1900`, `1901`), 890M / 880M (`150e`), 860M / 840M / 820M (`1114`, `1902`), 8060S / 8050S (`1586`) or 610M (`164e`, `13c0`, `1506`). Vega iGPUs are not matched, since NootedRed drives them. Intel iGPUs are not matched yet.
-- An NVIDIA GPU that NullMoth drives, with NullMoth 2.6.3 to 2.8.1 already working: a monitor plugged into the NVIDIA GPU shows an accelerated desktop.
+- An NVIDIA GPU that NullMoth drives, with NullMoth 2.6.3 to 3.0 already working: a monitor plugged into the NVIDIA GPU shows an accelerated desktop.
 - An HDMI port wired to the NVIDIA GPU, with nothing plugged into it at boot. That is the case on most gaming laptops: a monitor on that port shows NullMoth's desktop. A laptop without one cannot use PrimeBridge yet.
 - OpenCore, with `Misc > Security > Vault` set to `Optional`.
 - macOS 15 or 26, already booting normally (USB ports mapped and so on).
@@ -96,7 +97,7 @@ The forced HDMI mode runs at a whole divisor of the panel's refresh rate (72 Hz 
 
 NullMoth's updater puts its own NVRMFB and NVAccel back. Until `./install.sh` runs again, PrimeBridge steps aside after 2 minutes and the panel gets macOS's basic display driver, without acceleration. A notification at login says so.
 
-NullMoth 2.9 is not supported yet: the patch does not apply to it, and `install.sh` stops before it changes anything. Do not update NullMoth past 2.8.1 for now.
+NullMoth 2.9 and 3.0 are supported, but have not run on a laptop yet. On a NullMoth version the patch does not apply to, `install.sh` stops before it changes anything.
 
 ### Rollback
 
@@ -151,7 +152,7 @@ The GOP framebuffer path is the same on every iGPU PrimeBridge matches. Only the
 
 PrimeBridge does not touch NVRMFB's private fields: it calls `nvScanoutRedirect` and reads `nvScanoutInfo`, both answered by the patched NVRMFB. `nvScanoutInfo` also reports the scanout allocation (`fMemBytes`) and, once the scanout is redirected to memory with a physical address, flags it and gives that address to NVAccel. NVRMFB also publishes two properties on NVRM: `nvfbforce-display`, the forced display or 0, and `nvfbforce`, what the force pass did (`forced`, `monitor`, `no-hdmi`, `refused` or `off`).
 
-`install.sh` rebuilds NVRMFB and NVAccel for whatever NullMoth version is installed. It clones that NullMoth tag, and NVIDIA's open-gpu-kernel-modules at the release the tag is built on, into `~/Library/Caches/PrimeBridge`. The release comes from `NV_XNU_FW_DIR` in NullMoth's `kexts/NVRM/os-xnu2.cpp`. NullMoth's docs lag behind: 2.8.1's docs say 615.78.08 and its code uses 620.70.06. The same `nvfbforce.patch` applies to every tag from v2.6.3 to v2.8.1, and `install.sh` stops on a version it does not apply to, such as v2.9. GitHub Actions builds the supported tags at every push and tries the newest NullMoth release every Monday.
+`install.sh` rebuilds NVRMFB and NVAccel for whatever NullMoth version is installed. It clones that NullMoth tag, and NVIDIA's open-gpu-kernel-modules at the release the tag is built on, into `~/Library/Caches/PrimeBridge`. The release comes from `NV_XNU_FW_DIR` in NullMoth's `kexts/NVRM/os-xnu2.cpp`. NullMoth's docs lag behind: 2.8.1's docs say 615.78.08 and its code uses 620.70.06. The same `nvfbforce.patch` applies to every tag from v2.6.3 to v2.8.1. `nvfbforce-2.9.patch` applies to v2.9 and v3.0, which NullMoth builds against NVIDIA's tree with its own `kexts/NVRM/patches` applied: the script applies them to a copy of that tree (`<OGKM>-nm<version>`) first, or NVRMFB does not compile. `install.sh` stops on a version no patch applies to. GitHub Actions builds the supported tags at every push and tries the newest NullMoth release every Monday.
 
 To build by hand:
 
@@ -199,4 +200,4 @@ sh build.sh
 
 ## For an AI assistant helping with this
 
-Read `PrimeBridge-source/src/PrimeBridge.cpp` first: `attachNvidiaScanout()` (redirect), `probeIgpu()` and `chooseWriteMapping()` (iGPU probe, write benchmark), `tickNullMoth()` (staging copy, geometry check, switch to direct mode). `BootFramebuffer.cpp` maps the GOP framebuffer (`attach()`, `mapWriteCombined()`). The NVIDIA side is `nvfbforce.patch` (tags v2.6.3 to v2.8.1): the forced HDMI display and `nvScanoutRedirect` in `kexts/NVRMFB/fb/nvrm-fb.cpp`, and `nvAccelIopToPanel`, the copy engine path of `NVDisplayPipe::performTransaction`, in `kexts/NVRM/accel/nvrm-accel.cpp`. The installer is `primebridge.py`: `detect()` (what it checks and where it reads it), `install()` (build, OpenCore edit, kexts, state), `doctor()`, `uninstall()`. Its state lives in `/Library/PrimeBridge`: the original kexts (`<name>-<version>-orig.kext`), every `config.plist` it replaced, `nullmoth-version`, `forced-mode`, `added-boot-args` and `disabled-patches`. Diagnose with `./doctor.sh`, `/var/log/PrimeBridge.log` and `ioreg -rc PrimeBridge` before changing code.
+Read `PrimeBridge-source/src/PrimeBridge.cpp` first: `attachNvidiaScanout()` (redirect), `probeIgpu()` and `chooseWriteMapping()` (iGPU probe, write benchmark), `tickNullMoth()` (staging copy, geometry check, switch to direct mode). `BootFramebuffer.cpp` maps the GOP framebuffer (`attach()`, `mapWriteCombined()`). The NVIDIA side is `nvfbforce.patch` (tags v2.6.3 to v2.8.1, `nvfbforce-2.9.patch` for v2.9 and v3.0): the forced HDMI display and `nvScanoutRedirect` in `kexts/NVRMFB/fb/nvrm-fb.cpp`, and `nvAccelIopToPanel`, the copy engine path of `NVDisplayPipe::performTransaction`, in `kexts/NVRM/accel/nvrm-accel.cpp`. The installer is `primebridge.py`: `detect()` (what it checks and where it reads it), `install()` (build, OpenCore edit, kexts, state), `doctor()`, `uninstall()`. Its state lives in `/Library/PrimeBridge`: the original kexts (`<name>-<version>-orig.kext`), every `config.plist` it replaced, `nullmoth-version`, `forced-mode`, `added-boot-args` and `disabled-patches`. Diagnose with `./doctor.sh`, `/var/log/PrimeBridge.log` and `ioreg -rc PrimeBridge` before changing code.
