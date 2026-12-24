@@ -25,6 +25,9 @@
 
 <br>
 
+> [!IMPORTANT]
+> **Installing PrimeBridge by hand is mostly unnecessary now.** NullMoth built the same method into its driver, and its automatic installer, [1401](https://github.com/nullmoth/1401), ships it: after installing, turn on **Hybrid laptop mode** in the Mac app. Manual installation still matters for the iGPUs NullMoth does not cover (Vega, `164d`, `1901`, `1114`, `1902`), on NullMoth 2.6.3 to 3.0 only. NullMoth's version has not been proven on a laptop yet.
+
 On many AMD + NVIDIA laptops the internal screen is wired only to the AMD iGPU, and macOS has no driver for it. PrimeBridge lets macOS render on the NVIDIA GPU through the [NullMoth](https://nullmothsystems.com) Metal driver and shows the result on the internal screen. It reuses the framebuffer that the firmware (GOP) left on the iGPU and makes NullMoth's frames land in it.
 
 ```mermaid
